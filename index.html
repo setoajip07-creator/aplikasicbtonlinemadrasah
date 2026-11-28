@@ -4724,31 +4724,35 @@
     }
 
     async function executeSubmitStudentExam(isAutoTimeout) {
-      _cheatListenerActive = false;
       closeUniversalModal();
-      if (STATE.examRunner.timerInterval) {
-        clearInterval(STATE.examRunner.timerInterval);
-      }
+      try {
+        const res = await callBackend(
+          'submitStudentExam',
+          [STATE.token, STATE.examRunner.participantId, isAutoTimeout],
+          'Mengumpulkan ujian & menghitung penilaian otomatis...'
+        );
 
-      const res = await callBackend(
-        'submitStudentExam',
-        [STATE.token, STATE.examRunner.participantId, isAutoTimeout],
-        'Mengumpulkan ujian & menghitung penilaian otomatis...'
-      );
+        if (res && res.success) {
+          _cheatListenerActive = false;
+          if (STATE.examRunner.timerInterval) {
+            clearInterval(STATE.examRunner.timerInterval);
+          }
+          document.getElementById('examRunnerView').classList.add('hidden');
+          document.getElementById('studentDashboardView').classList.remove('hidden');
 
-      document.getElementById('examRunnerView').classList.add('hidden');
-      document.getElementById('studentDashboardView').classList.remove('hidden');
-
-      if (res && res.success) {
-        if (res.showScore && res.result) {
-          showToast(`Ujian selesai! Nilai Akhir Anda: ${res.result.FinalGrade} (${res.result.IsPassed})`, 'success');
+          if (res.showScore && res.result) {
+            showToast(`Ujian selesai! Nilai Akhir Anda: ${res.result.FinalGrade} (${res.result.IsPassed})`, 'success');
+          } else {
+            showToast('Ujian berhasil dikumpulkan! Terima kasih telah mengikuti ujian.', 'success');
+          }
+          loadStudentDashboard();
         } else {
-          showToast('Ujian berhasil dikumpulkan! Terima kasih telah mengikuti ujian.', 'success');
+          showToast((res && res.message) ? res.message : 'Gagal mengumpulkan ujian. Silakan coba klik kumpulkan lagi.', 'error');
         }
-        loadStudentDashboard();
+      } catch (e) {
+        showToast('Koneksi terputus saat mengumpulkan ujian. Jawaban Anda tetap aman, silakan coba lagi.', 'error');
       }
     }
-
     /* =====================================================================
        MODUL TAMBAHAN: MATHJAX, KECURANGAN PINDAH TAB, MONITORING, CETAK, & PREVIEW REALTIME
        ===================================================================== */
